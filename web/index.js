@@ -1,46 +1,100 @@
 const MIN_PITCH = 48;     // C3
 const MAX_PITCH = 84;      // C6
 const NUM_PITCHES = MAX_PITCH - MIN_PITCH + 1;
-const NUM_NOTES = 64;
 
-const play_button = document.querySelector("#play_button");
-const stop_button = document.querySelector("#stop_button");
-const steps_input = document.querySelector("#steps");
+const generateButton = document.querySelector("#generate_button");
+
+const playButton = document.querySelector("#play_button");
+const pauseButton = document.querySelector("#pause_button");
+const stopButton = document.querySelector("#stop_button");
+const clock = document.querySelector("#clock");
+
+const stepsInput = document.querySelector("#steps");
+const volatilityInput = document.querySelector("#volatility");
+const numNotesInput = document.querySelector("#numNotes");
 
 const synth = new Tone.Synth().toDestination();
 const transport = Tone.getTransport();
-// debugger;
 
-play_button.addEventListener("click", function onClick () {
+let steps = stepsInput.valueAsNumber;
+let volatility = volatilityInput.valueAsNumber;
+let numNotes = numNotesInput.valueAsNumber;
 
-    
-    const now = Tone.now();
-    const song = generateSong();
-    const noteLength = 0.1;
+let song = generateSong();
+let state = "stopped";
 
-    for (const [i, value] of song.entries()) {
-        let freq = Tone.Frequency(value, "midi").toNote();
-        synth.triggerAttackRelease(freq, "8n", now + noteLength * i);
+function updateState(newState) { 
+    console.log(newState, 'numNotes:', numNotes, 'song:', song.length)
+    state = newState;
+    playButton.disabled = (state == "playing");
+    pauseButton.disabled = (state != "playing");
+    stopButton.disabled = (state == "stopped");
+}
+
+function onGenerate() {
+    song = generateSong();
+}
+
+function onPlay() {
+    if (state == "stopped") {
+        console.log('scheduling')
+        scheduleNotes();
     }
+    transport.start();
+    updateState("playing");
+}
+
+function onPause() {
+    transport.pause();
+    updateState("paused");
+}
+
+function onEnd() {
+    transport.stop();
+    transport.position = 0;
+    transport.cancel();
+    updateState("stopped");
+    clock.textContent = `0:0:0`;
+}
+
+function scheduleNotes() {
+    console.log('scheduling song:', song.length, 'time:', transport.position)
+    for (const [i, value] of song.entries()) {
+        const freq = Tone.Frequency(value, "midi").toNote();
+        const bbs = `0:0:${i}`;
+        transport.schedule((time) => {
+            synth.triggerAttackRelease(freq, "16n", time);
+            clock.textContent = Tone.Time(bbs).toBarsBeatsSixteenths();
+        }, bbs);
+    }
+    const endTime = `0:0:${numNotes}`;
+
+    transport.schedule(() => {
+        onEnd();
+    }, endTime);
+
+}
+
+generateButton.addEventListener("click", onGenerate)
+playButton.addEventListener("click", onPlay)
+pauseButton.addEventListener("click", onPause)
+stopButton.addEventListener("click", onEnd)
+
+stepsInput.addEventListener("change", () => {
+    steps = stepsInput.valueAsNumber;
+})
+volatilityInput.addEventListener("change", () => {
+    volatility = volatilityInput.valueAsNumber;
+})
+numNotesInput.addEventListener("change", () => {
+    numNotes = numNotesInput.valueAsNumber;
 })
 
-stop_button.addEventListener("click", function onClick () {
-    const now = Tone.now();
-    synth.envelope.cancel(now); // cancel volume changes
-    synth.frequency.cancelScheduledValues(now); // cancel freq changes
-    synth.triggerRelease(now); // fade out
-})
-
-steps_input.addEventListener("change", event => {
-    steps = steps_input.valueAsNumber;
-})
-
-let steps = steps_input.valueAsNumber;
 
 function generateSong() {
 
     let Notes = Array.from({ length: steps }, () => { 
-        return new Array(NUM_NOTES).fill(0);
+        return Array.from({length: numNotes}).fill(0);
     });
 
     Notes[0] = generateRandomNotes();
@@ -50,12 +104,11 @@ function generateSong() {
     }
 
     return Notes[steps-1]
-
 }
 
 function generateRandomNotes() {
 
-    return Array.from({ length: NUM_NOTES }, () => {
+    return Array.from({ length: numNotes }, () => {
         return Math.floor( Math.random() * NUM_PITCHES ) + MIN_PITCH
     });
 }
@@ -64,7 +117,7 @@ function update(notes) {
 
     let newNotes = Array.from(notes);
 
-    for (let index = 0; index < NUM_NOTES; index++) {
+    for (let index = 0; index < numNotes; index++) {
 
         let best = MIN_PITCH;
         let cost = Infinity;
@@ -76,10 +129,8 @@ function update(notes) {
                 best = guess;
             }
         }
-
         newNotes[index] = best;
     }
-
     return newNotes;
 }
 
@@ -89,7 +140,7 @@ function costFunc(guess, index, notes) {
     for (let pitch of notes) {
         varianceCost += (guess - pitch)**2;
     }
-    varianceCost /= NUM_NOTES;
+    varianceCost /= numNotes;
 
     const neighbors = getNeighbors(index);
 
@@ -99,8 +150,6 @@ function costFunc(guess, index, notes) {
     }
     consonanceCost /= neighbors.length;
 
-    const volatility = 0.1;
-
     const totalCost = consonanceCost - volatility * varianceCost;
 
     return totalCost;
@@ -108,10 +157,9 @@ function costFunc(guess, index, notes) {
 
 function getNeighbors(index) {
 
-    // index = 0
-    let neighbors = [1, 16];
+    let neighbors = [1,8,32];
     neighbors = neighbors.map( (item) => {return -item }).concat(neighbors); // [-1, 1]
-    neighbors = neighbors.map( (item) => {return (item + index) % NUM_NOTES}); // [-1, 1]
+    neighbors = neighbors.map( (item) => {return (item + index) % numNotes}); // [-1, 1]
 
     return neighbors;
 }
