@@ -3,13 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>beep_boop</title>
-    <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="/src/index.css">
 </head>
 <body>
     <h1>
-        Beep Boop
+        Beep Boop!
     </h1>
+
+    <label
+        for="min_pitch">Min Pitch:
+    </label>
+    <input type="number" id="min_pitch" value="48" min="1" max="100"/>
+
+    <br>
+
+    <label
+        for="max_pitch">Max Pitch:
+    </label>
+    <input type="number" id="max_pitch" value="84" min="1" max="100"/>
+
+    <br> <br>
 
     <label 
         for="steps">Steps:
@@ -48,8 +63,6 @@
     <span id="clock">
         0:0:0
     </span>
-    <script src="https://unpkg.com/tone"></script>
-    <script src="https://unpkg.com/@tonejs/midi"></script>
-    <script src="index.js"></script>
+    <script src="/src/index.js" type="module"></script>
 </body>
 </html>

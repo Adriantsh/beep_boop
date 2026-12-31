@@ -1,6 +1,4 @@
-const MIN_PITCH = 48;     // C3
-const MAX_PITCH = 84;      // C6
-const NUM_PITCHES = MAX_PITCH - MIN_PITCH + 1;
+import * as Tone from "tone"
 
 const generateButton = document.querySelector("#generate_button");
 
@@ -9,6 +7,8 @@ const pauseButton = document.querySelector("#pause_button");
 const stopButton = document.querySelector("#stop_button");
 const clock = document.querySelector("#clock");
 
+const minPitchInput = document.querySelector("#min_pitch");
+const maxPitchInput = document.querySelector("#max_pitch");
 const stepsInput = document.querySelector("#steps");
 const volatilityInput = document.querySelector("#volatility");
 const numNotesInput = document.querySelector("#numNotes");
@@ -19,6 +19,9 @@ const transport = Tone.getTransport();
 let steps = stepsInput.valueAsNumber;
 let volatility = volatilityInput.valueAsNumber;
 let numNotes = numNotesInput.valueAsNumber;
+let minPitch = minPitchInput.valueAsNumber;
+let maxPitch = maxPitchInput.valueAsNumber;
+let numPitches = maxPitch - minPitch + 1;
 
 let song = generateSong();
 let state = "stopped";
@@ -80,6 +83,16 @@ playButton.addEventListener("click", onPlay)
 pauseButton.addEventListener("click", onPause)
 stopButton.addEventListener("click", onEnd)
 
+
+minPitchInput.addEventListener("change", () => {
+    minPitch = minPitchInput.valueAsNumber;
+    numPitches = maxPitch - minPitch + 1;
+
+})
+maxPitchInput.addEventListener("change", () => {
+    maxPitch = maxPitchInput.valueAsNumber;
+    numPitches = maxPitch - minPitch + 1;
+})
 stepsInput.addEventListener("change", () => {
     steps = stepsInput.valueAsNumber;
 })
@@ -109,7 +122,7 @@ function generateSong() {
 function generateRandomNotes() {
 
     return Array.from({ length: numNotes }, () => {
-        return Math.floor( Math.random() * NUM_PITCHES ) + MIN_PITCH
+        return Math.floor( Math.random() * numPitches ) + minPitch
     });
 }
 
@@ -119,10 +132,10 @@ function update(notes) {
 
     for (let index = 0; index < numNotes; index++) {
 
-        let best = MIN_PITCH;
+        let best = minPitch;
         let cost = Infinity;
 
-        for (let guess = MIN_PITCH; guess <= MAX_PITCH; guess++) {
+        for (let guess = minPitch; guess <= maxPitch; guess++) {
             let guessCost = costFunc(guess, index, newNotes);
             if (guessCost < cost) {
                 cost = guessCost;
